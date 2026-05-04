@@ -25,13 +25,25 @@ git remote add origin https://<YOUR_TOKEN>@github.com/batkhuslenk-stack44/fire-N
 git push -u origin main
 ```
 
-## Алдаа засах (Divergent branches error)
+## Алдаа засах (Divergent branches / Conflict error)
 
-Хэрэв `git pull` хийх үед "Need to specify how to reconcile divergent branches" гэсэн алдаа гарвал дараах тушаалыг ажиллуулаарай:
+Хэрэв `git pull` эсвэл `git push` хийх үед "divergent branches" эсвэл "conflict" алдаа гарвал дараах тушаалуудыг ажиллуулаарай:
 
 ```bash
-git config pull.rebase false  # merge хийхээр тохируулах
+# 1. Нэгтгэх тохиргоог хийх
+git config pull.rebase false
+
+# 2. GitHub-аас өөрчлөлтийг татах
 git pull origin main --no-rebase
+
+# 3. Хэрэв конфликт гарсан бол бүх файлыг нэмэх
+git add .
+
+# 4. Commit хийж нэгтгэлийг дуусгах
+git commit -m "Fix merge conflicts"
+
+# 5. GitHub руу буцааж илгээх
+git push origin main
 ```
 
 Үүний дараа дахин `git push origin main` хийхэд асуудалгүй болно.
