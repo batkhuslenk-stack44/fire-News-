@@ -10,17 +10,17 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { collection, query, orderBy, onSnapshot, doc } from 'firebase/firestore';
+import { collection, query, orderBy, onSnapshot, doc, serverTimestamp } from 'firebase/firestore';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useFirestore } from '@/firebase';
 import { addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { uploadToCloudinary } from '@/lib/cloudinary';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Trash2, FileImage, FileAudio, Loader2 } from 'lucide-react';
+import { Trash2, FileImage, FileAudio, Loader2, Sparkles } from 'lucide-react';
 import Image from 'next/image';
 
 export default function AdminPage() {
-  const { userProfile, loading: authLoading } = useAuth();
+  const { userProfile, loading: authLoading, currentUser } = useAuth();
   const db = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
@@ -36,7 +36,7 @@ export default function AdminPage() {
   const [content, setContent] = useState('');
   const [category, setCategory] = useState('');
   const [imageFile, setImageFile] = useState<File | null>(null);
-<<<<<<< HEAD
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   
   // Song Form State
   const [songTitle, setSongTitle] = useState('');
@@ -44,9 +44,6 @@ export default function AdminPage() {
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [songImageFile, setSongImageFile] = useState<File | null>(null);
   
-=======
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
->>>>>>> 8365cb37c6e4c3d90d1c49e14ecb86cc565b89e7
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -57,7 +54,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (userProfile?.isAdmin) {
-      const qNews = query(collection(db, 'newsArticles'), orderBy('createdAt', 'desc'));
+      const qNews = query(collection(db, 'news'), orderBy('createdAt', 'desc'));
       const unsubNews = onSnapshot(qNews, (snap) => setNews(snap.docs.map(d => ({id: d.id, ...d.data()}))));
       
       const qSongs = query(collection(db, 'worshipSongs'), orderBy('createdAt', 'desc'));
@@ -72,15 +69,8 @@ export default function AdminPage() {
     if (file) {
       const previewUrl = URL.createObjectURL(file);
       setImagePreview(previewUrl);
-      console.log('[Image Selected]', {
-        name: file.name,
-        size: `${(file.size / 1024).toFixed(1)} KB`,
-        type: file.type,
-        previewUrl,
-      });
     } else {
       setImagePreview(null);
-      console.log('[Image Cleared]');
     }
   };
 
@@ -89,30 +79,23 @@ export default function AdminPage() {
     if (!imageFile) return toast({ variant: "destructive", title: "Зураг сонгоно уу" });
     
     setSubmitting(true);
-    console.log('[Upload Start]', { title, category, imageFile: imageFile.name });
     try {
-      console.log('[Cloudinary] Uploading image...');
       const imageUrl = await uploadToCloudinary(imageFile);
-<<<<<<< HEAD
-      addDocumentNonBlocking(collection(db, 'newsArticles'), {
-=======
-      console.log('[Cloudinary] Upload success:', imageUrl);
-
-      console.log('[Firestore] Saving news document...');
-      const docRef = await addDoc(collection(db, 'news'), {
->>>>>>> 8365cb37c6e4c3d90d1c49e14ecb86cc565b89e7
-        title, excerpt, content, category, imageUrl,
-        publishDate: new Date().toISOString().split('T')[0],
-        createdAt: new Date().toISOString()
+      addDocumentNonBlocking(collection(db, 'news'), {
+        title, 
+        excerpt, 
+        content, 
+        category, 
+        imageUrl,
+        date: new Date().toLocaleDateString('mn-MN'),
+        createdAt: serverTimestamp()
       });
-      console.log('[Firestore] Document saved with ID:', docRef.id);
 
       toast({ title: "Мэдээ нэмэгдлээ ✅" });
       setTitle(''); setExcerpt(''); setContent(''); setCategory('');
       setImageFile(null); setImagePreview(null);
       setActiveTab('manage-news');
     } catch (err) {
-      console.error('[Upload Error]', err);
       toast({ variant: "destructive", title: "Алдаа гарлаа", description: String(err) });
     } finally {
       setSubmitting(false);
@@ -136,13 +119,35 @@ export default function AdminPage() {
         audioUrl,
         imageUrl,
         duration: "0:00",
-        userId: userProfile?.uid,
-        createdAt: new Date().toISOString()
+        userId: currentUser?.uid,
+        createdAt: serverTimestamp()
       });
       
-      toast({ title: "Дуу амжилттай нэмэгдлээ" });
+      toast({ title: "Дуу амжилттай нэмэгдлээ ✅" });
       setSongTitle(''); setArtist(''); setAudioFile(null); setSongImageFile(null);
       setActiveTab('manage-songs');
+    } catch (err) {
+      toast({ variant: "destructive", title: "Алдаа гарлаа" });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleGenerateTestPost = async () => {
+    setSubmitting(true);
+    try {
+      const dummyImageUrl = 'https://res.cloudinary.com/dtpelsmic/image/upload/v1777867410/xklkprbdm2moke5nlhgy.jpg';
+      addDocumentNonBlocking(collection(db, 'news'), {
+        title: "🔥 Автомат Тест Мэдээ - " + Math.floor(Math.random() * 1000),
+        excerpt: "Энэхүү мэдээг холболт шалгах зорилгоор автоматаар үүсгэлээ.",
+        content: "Амжилттай! Таны Firebase-ийн Authentication, Database, болон Storage бүрэн зөв холбогдож ажиллаж байна.",
+        category: "Тест",
+        imageUrl: dummyImageUrl,
+        date: new Date().toLocaleDateString('mn-MN'),
+        createdAt: serverTimestamp()
+      });
+      toast({ title: "Тест мэдээ амжилттай нэмэгдлээ ✅" });
+      setActiveTab('manage-news');
     } catch (err) {
       toast({ variant: "destructive", title: "Алдаа гарлаа" });
     } finally {
@@ -157,35 +162,8 @@ export default function AdminPage() {
     }
   };
 
-<<<<<<< HEAD
   if (authLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin" /></div>;
   if (!userProfile?.isAdmin) return null;
-=======
-  const handleGenerateTestPost = async () => {
-    setSubmitting(true);
-    try {
-      const dummyImageUrl = 'https://res.cloudinary.com/dtpelsmic/image/upload/v1777867410/xklkprbdm2moke5nlhgy.jpg';
-      await addDoc(collection(db, 'news'), {
-        title: "🔥 Автомат Тест Мэдээ - " + Math.floor(Math.random() * 1000),
-        excerpt: "Энэхүү мэдээг холболт шалгах зорилгоор автоматаар үүсгэлээ. Firebase болон Cloudinary хэвийн ажиллаж байна.",
-        content: "Амжилттай! Таны Firebase-ийн Authentication, Database, болон Storage бүрэн зөв холбогдож ажиллаж байна. Энэ мэдээг устгаж болно.",
-        category: "Тест",
-        imageUrl: dummyImageUrl,
-        date: new Date().toLocaleDateString('mn-MN'),
-        createdAt: serverTimestamp()
-      });
-      toast({ title: "Тест мэдээ амжилттай нэмэгдлээ ✅" });
-      setActiveTab('manage-news');
-    } catch (err) {
-      console.error('[Generate Error]', err);
-      toast({ variant: "destructive", title: "Алдаа гарлаа", description: String(err) });
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  if (authLoading || !userProfile?.isAdmin) return null;
->>>>>>> 8365cb37c6e4c3d90d1c49e14ecb86cc565b89e7
 
   return (
     <div className="min-h-screen bg-background pb-12">
@@ -226,25 +204,12 @@ export default function AdminPage() {
                   <Textarea value={content} onChange={e => setContent(e.target.value)} required placeholder="Дэлгэрэнгүй мэдээлэл..." className="min-h-[200px]" />
                 </div>
                 <div className="space-y-2">
-<<<<<<< HEAD
                   <Label>Мэдээний зураг</Label>
-                  <div className="border-2 border-dashed rounded-xl p-8 flex flex-col items-center justify-center space-y-4 hover:border-primary transition-colors cursor-pointer" onClick={() => document.getElementById('news-image')?.click()}>
-                    <input id="news-image" type="file" className="hidden" accept="image/*" onChange={e => setImageFile(e.target.files?.[0] || null)} />
-                    <FileImage className="h-10 w-10 text-muted-foreground" />
-                    <p className="text-sm font-medium text-muted-foreground">{imageFile ? imageFile.name : "Зураг сонгоно уу"}</p>
-=======
-                  <Label>Зураг</Label>
-                  <div
-                    className="border-2 border-dashed rounded-xl overflow-hidden hover:border-primary transition-colors cursor-pointer"
+                  <div 
+                    className="border-2 border-dashed rounded-xl overflow-hidden hover:border-primary transition-colors cursor-pointer" 
                     onClick={() => document.getElementById('news-image')?.click()}
                   >
-                    <input
-                      id="news-image"
-                      type="file"
-                      className="hidden"
-                      accept="image/*"
-                      onChange={e => handleImageChange(e.target.files?.[0] || null)}
-                    />
+                    <input id="news-image" type="file" className="hidden" accept="image/*" onChange={e => handleImageChange(e.target.files?.[0] || null)} />
                     {imagePreview ? (
                       <div className="relative w-full aspect-video">
                         <Image src={imagePreview} alt="Preview" fill className="object-cover" />
@@ -255,18 +220,10 @@ export default function AdminPage() {
                     ) : (
                       <div className="p-8 flex flex-col items-center justify-center space-y-4">
                         <FileImage className="h-10 w-10 text-muted-foreground" />
-                        <p className="text-sm font-medium text-muted-foreground text-center">
-                          Зураг чирж тавих эсвэл энд дарж сонгоно уу
-                        </p>
+                        <p className="text-sm font-medium text-muted-foreground text-center">Зураг сонгоно уу</p>
                       </div>
                     )}
->>>>>>> 8365cb37c6e4c3d90d1c49e14ecb86cc565b89e7
                   </div>
-                  {imageFile && (
-                    <p className="text-xs text-muted-foreground font-mono">
-                      📎 {imageFile.name} — {(imageFile.size / 1024).toFixed(1)} KB
-                    </p>
-                  )}
                 </div>
                 <Button type="submit" disabled={submitting} className="w-full uppercase font-black tracking-widest h-12">
                   {submitting ? <Loader2 className="animate-spin mr-2" /> : "Нийтлэх"}
@@ -318,11 +275,8 @@ export default function AdminPage() {
                     variant="secondary" 
                     className="w-full uppercase font-bold tracking-widest h-12 bg-amber-500/10 text-amber-600 hover:bg-amber-500/20"
                   >
-                    🚀 АВТОМАТААР ТЕСТ МЭДЭЭ ОРУУЛАХ
+                    <Sparkles className="mr-2 h-4 w-4" /> АВТОМАТААР ТЕСТ МЭДЭЭ ОРУУЛАХ
                   </Button>
-                  <p className="text-[10px] text-muted-foreground text-center mt-2 uppercase tracking-widest font-bold">
-                    *Энэ товчийг дарснаар шууд бэлэн зураг, тексттэй мэдээ үүснэ.
-                  </p>
                 </div>
               </form>
             </div>
@@ -335,7 +289,7 @@ export default function AdminPage() {
                   <TableRow>
                     <TableHead>Зураг</TableHead>
                     <TableHead>Гарчиг</TableHead>
-                    <TableHead>Огноо</TableHead>
+                    <TableHead>Ангилал</TableHead>
                     <TableHead className="text-right">Үйлдэл</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -348,9 +302,9 @@ export default function AdminPage() {
                         </div>
                       </TableCell>
                       <TableCell className="font-bold">{item.title}</TableCell>
-                      <TableCell className="text-muted-foreground text-xs">{item.publishDate}</TableCell>
-                      <TableCell className="text-right space-x-2">
-                        <Button variant="ghost" size="icon" onClick={() => handleDelete('newsArticles', item.id)} className="h-8 w-8 text-destructive">
+                      <TableCell className="text-muted-foreground text-xs">{item.category}</TableCell>
+                      <TableCell className="text-right">
+                        <Button variant="ghost" size="icon" onClick={() => handleDelete('news', item.id)} className="h-8 w-8 text-destructive">
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </TableCell>
@@ -382,7 +336,7 @@ export default function AdminPage() {
                       </TableCell>
                       <TableCell className="font-bold">{item.title}</TableCell>
                       <TableCell className="text-muted-foreground text-xs">{item.artist}</TableCell>
-                      <TableCell className="text-right space-x-2">
+                      <TableCell className="text-right">
                         <Button variant="ghost" size="icon" onClick={() => handleDelete('worshipSongs', item.id)} className="h-8 w-8 text-destructive">
                           <Trash2 className="h-4 w-4" />
                         </Button>
