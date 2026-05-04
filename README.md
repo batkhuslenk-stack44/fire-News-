@@ -15,7 +15,7 @@ git branch -M main
 ```
 
 2. **Access Token-ийг ашиглан Remote-оо холбох:**
-Доорх `<YOUR_TOKEN>` хэсэгт өөрийн GitHub-аас авсан Access Token-оо орлуулан бичээрэй:
+Доорх `<YOUR_TOKEN>` хэсэгт өөрийн GitHub-аас авсан Access Token-оо (PAT) орлуулан бичээрэй:
 ```bash
 git remote add origin https://<YOUR_TOKEN>@github.com/batkhuslenk-stack44/fire-News-.git
 ```
@@ -30,13 +30,7 @@ git push -u origin main
 GitHub-д кодоо оруулсны дараа Vercel-тэй холбохдоо:
 
 1. **Import to Vercel**: [Vercel](https://vercel.com) руу орж "Add New Project" дээр дараад GitHub репозитороо сонгоно.
-2. **Environment Variables**: Firebase-ийн тохиргоог Vercel-ийн "Environment Variables" хэсэгт заавал нэмэх шаардлагатай:
-   - `NEXT_PUBLIC_FIREBASE_API_KEY`
-   - `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
-   - `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
-   - `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`
-   - `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
-   - `NEXT_PUBLIC_FIREBASE_APP_ID`
+2. **Environment Variables**: Firebase-ийн тохиргоог Vercel-ийн "Environment Variables" хэсэгт заавал нэмэх шаардлагатай (Firebase Console -> Project Settings хэсгээс харна уу).
 
 ## Local Development
 
