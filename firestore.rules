@@ -3,186 +3,205 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * ITGELIIN GAL - SECURITY RULES DOCUMENTATION
+     * ITGELIIN GAL Security Rules
      *
-     * Core Philosophy: 
-     * This ruleset implements a Hybrid Ownership and Role-Based Access Control model. 
-     * It prioritizes high-security authorization while maintaining flexible data schemas 
-     * to support rapid prototyping.
+     * CORE PHILOSOPHY:
+     * This ruleset enforces a strict ownership and role-based access model designed for the 
+     * ITGELIIN GAL portal. It prioritizes Authorization Independence by using denormalized 
+     * data and a dedicated admin collection to minimize costly cross-document lookups.
      *
-     * Data Structure:
-     * - /users: User profiles and administrative roles.
-     * - /news: Global news managed by admins.
-     * - /worshipSongs & /audiobooks: Media library shared by users.
-     * - /churches: Directory of churches, each with a specific owner.
-     * - /prayers & /testimonies: Community engagement boards with nested comments and likes.
+     * DATA STRUCTURE:
+     * - Top-level collections (/newsArticles, /worshipSongs, /churches, etc.) are generally public for reading.
+     * - Private user data is stored at /users/{userId}.
+     * - Administrative privileges are controlled via the existence of documents in /roles_admin.
      *
-     * Key Security Decisions:
-     * 1. Public Read Access: Most content collections (news, songs, churches, prayers) 
-     *    are publicly readable to facilitate discovery and engagement without friction.
-     * 2. Admin Privileges: Global administrative actions are guarded by checking 
-     *    an `isAdmin` flag on the user's private document.
-     * 3. Ownership for Writes: Mutations (update/delete) are strictly limited to the 
-     *    document's creator or the owner of the relevant entity.
-     * 4. Denormalization for Authorization: To optimize performance and ensure rules 
-     *    remain atomic, authorization fields (like `churchOwnerId` or `userId`) are 
-     *    denormalized directly onto child documents, avoiding slow `get()` lookups.
+     * KEY SECURITY DECISIONS:
+     * 1. DBAC (Database-Backed Access Control): Admin status is verified by checking the 
+     *    /roles_admin collection, avoiding reliance on potentially stale client-side tokens.
+     * 2. Ownership-Based Writes: For user-contributed content (Songs, Prayers, Testimonies), 
+     *    the 'userId' or 'ownerId' field must match the creator's UID.
+     * 3. Denormalization: Subcollections (like Church News) include the parent owner's UID 
+     *    to allow for immediate, single-document authorization checks.
+     * 4. Prototyping Flexibility: Rules do not enforce strict data schemas (types/required fields) 
+     *    beyond critical relational links, allowing for rapid front-end iteration.
      */
 
     // --- Helper Functions ---
 
+    /** @description Checks if the request is from an authenticated user. */
     function isSignedIn() {
       return request.auth != null;
     }
 
+    /** @description Validates if the provided ID matches the authenticated user's UID. */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    /** @description Validates ownership for existing documents (updates/deletes). */
     function isExistingOwner(userId) {
       return resource != null && isOwner(userId);
     }
 
+    /** @description Checks if the user has administrative privileges via the roles_admin collection. */
     function isAdmin() {
-      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
     }
 
-    // --- Rules for Collections ---
+    // --- Collection Rules ---
 
     /**
-     * @description Rules for User profiles. Users can only manage their own profile.
+     * @description Rules for user profiles. Users can only manage their own profile.
      * @path /users/{userId}
      * @allow (create) if auth.uid matches userId.
-     * @deny (update) if trying to modify another user's profile.
-     * @principle Ensures self-creation and strict ownership of user identity data.
+     * @deny (update) if auth.uid does not match userId.
+     * @principle Ownership-based access to personal profiles.
      */
     match /users/{userId} {
-      allow get, list: if true;
+      allow get: if true;
+      allow list: if isAdmin();
       allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if false;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isAdmin();
     }
 
     /**
-     * @description Rules for global News articles. Read access for all, write for admins only.
-     * @path /news/{newsId}
-     * @allow (get) for anonymous users.
-     * @deny (create) for non-admin users.
-     * @principle Restricts content management to users with verified administrative roles.
+     * @description Collection for identifying administrators.
+     * @path /roles_admin/{adminId}
+     * @allow (get) if any authenticated user is checking status.
+     * @deny (write) Restricted to system-level management (manual or Cloud Function).
+     * @principle DBAC for atomic authorization checks.
      */
-    match /news/{newsId} {
+    match /roles_admin/{adminId} {
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
+      allow create, update, delete: if false; 
+    }
+
+    /**
+     * @description Public news articles managed by administrators.
+     * @path /newsArticles/{newsArticleId}
+     * @allow (read) Publicly accessible.
+     * @allow (write) Restricted to users in the roles_admin collection.
+     * @principle Admin-only content management.
+     */
+    match /newsArticles/{newsArticleId} {
       allow get, list: if true;
       allow create, update, delete: if isAdmin();
     }
 
     /**
-     * @description Rules for Worship Songs. Authenticated users can upload; only the uploader can delete.
-     * @path /worshipSongs/{songId}
+     * @description Worship songs library. Anyone can read; owners can delete.
+     * @path /worshipSongs/{worshipSongId}
      * @allow (create) if userId in data matches auth.uid.
-     * @deny (delete) if requester is not the original uploader.
-     * @principle Enforces uploader accountability and content ownership.
+     * @deny (delete) if auth.uid does not match original uploader.
+     * @principle Authenticated creation with owner-only deletion.
      */
-    match /worshipSongs/{songId} {
+    match /worshipSongs/{worshipSongId} {
       allow get, list: if true;
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow update: if false; // Updates not specified in IR; defaulting to closed for safety.
+      allow update: if isExistingOwner(resource.data.userId) && request.resource.data.userId == resource.data.userId;
       allow delete: if isExistingOwner(resource.data.userId);
     }
 
     /**
-     * @description Rules for Audiobooks. Follows the same pattern as Worship Songs.
-     * @path /audiobooks/{bookId}
+     * @description Audiobooks library. Anyone can read; owners can delete.
+     * @path /audiobooks/{audiobookId}
      * @allow (create) if userId in data matches auth.uid.
-     * @deny (update) if requester is not the original uploader.
-     * @principle Enforces uploader accountability and content ownership.
+     * @deny (delete) if auth.uid does not match original uploader.
+     * @principle Authenticated creation with owner-only deletion.
      */
-    match /audiobooks/{bookId} {
+    match /audiobooks/{audiobookId} {
       allow get, list: if true;
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow update: if false;
+      allow update: if isExistingOwner(resource.data.userId) && request.resource.data.userId == resource.data.userId;
       allow delete: if isExistingOwner(resource.data.userId);
     }
 
     /**
-     * @description Rules for the Church directory. Only the ownerId can modify the profile.
+     * @description Church directory. Profiles are public; owners manage their own entry.
      * @path /churches/{churchId}
-     * @allow (update) if auth.uid matches the church's ownerId.
-     * @deny (delete) if requester is not the church owner.
-     * @principle Uses denormalized ownerId for immediate authorization checks on updates.
+     * @allow (update) if auth.uid matches ownerId.
+     * @deny (create) if ownerId in data does not match auth.uid.
+     * @principle Relational integrity between profile owner and auth identity.
      */
     match /churches/{churchId} {
       allow get, list: if true;
       allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
-      allow update, delete: if isExistingOwner(resource.data.ownerId) && request.resource.data.ownerId == resource.data.ownerId;
+      allow update: if isExistingOwner(resource.data.ownerId) && request.resource.data.ownerId == resource.data.ownerId;
+      allow delete: if isExistingOwner(resource.data.ownerId) || isAdmin();
+
+      /**
+       * @description News specific to a church.
+       * @path /churches/{churchId}/churchNewsArticles/{articleId}
+       * @allow (write) if auth.uid matches denormalized churchOwnerId.
+       * @principle Authorization independence via denormalized ownership field.
+       */
+      match /churchNewsArticles/{articleId} {
+        allow get, list: if true;
+        allow create: if isSignedIn() && request.resource.data.churchOwnerId == request.auth.uid;
+        allow update: if isExistingOwner(resource.data.churchOwnerId) && request.resource.data.churchOwnerId == resource.data.churchOwnerId;
+        allow delete: if isExistingOwner(resource.data.churchOwnerId);
+      }
     }
 
     /**
-     * @description Rules for Church-specific News. Relies on denormalized owner ID for security.
-     * @path /churches/{churchId}/churchNews/{newsId}
-     * @allow (create) if request.resource.data.churchOwnerId matches auth.uid.
-     * @deny (create) if churchOwnerId is missing or belongs to another user.
-     * @principle Enforces authorization independence by checking ownership data on the child document.
-     */
-    match /churches/{churchId}/churchNews/{newsId} {
-      allow get, list: if true;
-      allow create: if isSignedIn() && request.resource.data.churchOwnerId == request.auth.uid;
-      allow update, delete: if isExistingOwner(resource.data.churchOwnerId) && request.resource.data.churchOwnerId == resource.data.churchOwnerId;
-    }
-
-    /**
-     * @description Rules for Prayer requests. Poster can delete; anyone can read.
+     * @description Prayer board. Public reading with owner management.
      * @path /prayers/{prayerId}
-     * @allow (create) if userId in data matches auth.uid.
-     * @deny (delete) if requester is not the poster.
-     * @principle Validates that the poster identity in the document matches the authenticated session.
+     * @allow (create) if userId matches auth identity.
+     * @principle User-owned community content.
      */
     match /prayers/{prayerId} {
       allow get, list: if true;
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow update: if false; // Logic for likes and comments is handled in subcollections.
+      allow update: if isExistingOwner(resource.data.userId) && request.resource.data.userId == resource.data.userId;
       allow delete: if isExistingOwner(resource.data.userId);
 
       /**
-       * @description Rules for Prayer Likes. Users can create and delete their own likes.
+       * @description Likes on prayers. Document ID is the user's UID.
+       * @path /prayers/{prayerId}/prayerLikes/{userId}
+       * @allow (create) if userId path param matches auth.uid.
+       * @principle Path-based identity verification for unique likes.
        */
-      match /likes/{likeId} {
+      match /prayerLikes/{userId} {
         allow get, list: if true;
-        allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-        allow update: if false;
-        allow delete: if isExistingOwner(resource.data.userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == request.auth.uid;
+        allow update: if false; // Likes are usually not updated
+        allow delete: if isExistingOwner(userId);
       }
 
       /**
-       * @description Rules for Prayer Comments. Poster can delete their comment.
+       * @description Comments on prayers.
+       * @path /prayers/{prayerId}/prayerComments/{commentId}
        */
-      match /comments/{commentId} {
+      match /prayerComments/{commentId} {
         allow get, list: if true;
         allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-        allow update: if false;
+        allow update: if isExistingOwner(resource.data.userId) && request.resource.data.userId == resource.data.userId;
         allow delete: if isExistingOwner(resource.data.userId);
       }
     }
 
     /**
-     * @description Rules for Testimonies. Poster can delete; anyone can read.
+     * @description User testimonies. Publicly visible, managed by the poster.
      * @path /testimonies/{testimonyId}
-     * @allow (create) if userId matches auth.uid.
-     * @deny (delete) if requester is not the poster.
-     * @principle Ensures content control remains with the original author.
+     * @allow (create) with verified userId.
+     * @principle Ownership-based writes.
      */
     match /testimonies/{testimonyId} {
       allow get, list: if true;
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow update: if false;
+      allow update: if isExistingOwner(resource.data.userId) && request.resource.data.userId == resource.data.userId;
       allow delete: if isExistingOwner(resource.data.userId);
 
       /**
-       * @description Rules for Testimony Comments. Poster can delete their comment.
+       * @description Comments on testimonies.
+       * @path /testimonies/{testimonyId}/testimonyComments/{commentId}
        */
-      match /comments/{commentId} {
+      match /testimonyComments/{commentId} {
         allow get, list: if true;
         allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-        allow update: if false;
+        allow update: if isExistingOwner(resource.data.userId) && request.resource.data.userId == resource.data.userId;
         allow delete: if isExistingOwner(resource.data.userId);
       }
     }

@@ -4,11 +4,11 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
       "type": "object",
-      "description": "Represents a registered user of the 'ITGELIIN GAL' application, linking to Firebase Authentication for identity. This entity stores user-specific profile information and administrative roles.",
+      "description": "Represents a user account in the ITGELIIN GAL application, linked to Firebase Authentication. Stores basic profile information and administrative status.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the User entity, corresponding to the Firebase Authentication UID."
+          "description": "Unique identifier for the User entity. (Primary Key)"
         },
         "username": {
           "type": "string",
@@ -25,7 +25,7 @@
         },
         "createdAt": {
           "type": "string",
-          "description": "Timestamp when the user account was created.",
+          "description": "Timestamp when the user profile was created.",
           "format": "date-time"
         }
       },
@@ -41,40 +41,41 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "NewsArticle",
       "type": "object",
-      "description": "Represents a news article published on the 'ITGELIIN GAL' portal, managed by administrators.",
+      "description": "Represents a news article published on the ITGELIIN GAL portal, managed by administrators.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the NewsArticle entity."
+          "description": "Unique identifier for the NewsArticle entity. (Primary Key)"
         },
         "title": {
           "type": "string",
-          "description": "The title of the news article."
+          "description": "The headline or title of the news article."
         },
         "excerpt": {
           "type": "string",
-          "description": "A brief summary or excerpt of the news article content."
+          "description": "A brief summary or introduction to the article content."
         },
         "content": {
           "type": "string",
-          "description": "The full content of the news article, typically in Markdown or rich text format."
+          "description": "The full body content of the news article."
         },
         "imageUrl": {
           "type": "string",
-          "description": "URL of the main image associated with the news article, hosted on Cloudinary.",
+          "description": "URL of the main image associated with the article, hosted on Cloudinary.",
           "format": "uri"
         },
         "category": {
           "type": "string",
-          "description": "The category the news article belongs to (e.g., 'Local', 'International', 'Community')."
+          "description": "The category or topic of the news article."
         },
-        "date": {
+        "publishDate": {
           "type": "string",
-          "description": "A string representation of the publication date for display purposes."
+          "description": "The date when the news article was published.",
+          "format": "date"
         },
         "createdAt": {
           "type": "string",
-          "description": "Timestamp when the news article was first created.",
+          "description": "Timestamp when the news article was first created in the system.",
           "format": "date-time"
         }
       },
@@ -85,7 +86,7 @@
         "content",
         "imageUrl",
         "category",
-        "date",
+        "publishDate",
         "createdAt"
       ]
     },
@@ -93,11 +94,11 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "WorshipSong",
       "type": "object",
-      "description": "Represents a worship song available in the application's media library.",
+      "description": "Represents a worship song available in the application's media library, uploaded by authenticated users.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the WorshipSong entity."
+          "description": "Unique identifier for the WorshipSong entity. (Primary Key)"
         },
         "title": {
           "type": "string",
@@ -105,29 +106,29 @@
         },
         "artist": {
           "type": "string",
-          "description": "The artist or group performing the worship song."
+          "description": "The artist or composer of the song."
         },
         "audioUrl": {
           "type": "string",
-          "description": "URL of the audio file for the worship song, hosted on Firebase Storage.",
+          "description": "URL of the audio file for the song, stored in Firebase Storage.",
           "format": "uri"
         },
         "imageUrl": {
           "type": "string",
-          "description": "URL of the cover image for the worship song, hosted on Cloudinary.",
+          "description": "URL of the cover art or thumbnail image for the song.",
           "format": "uri"
         },
         "duration": {
           "type": "string",
-          "description": "The duration of the song in a human-readable format (e.g., '3:45')."
+          "description": "The duration of the song, typically in 'MM:SS' format."
         },
         "userId": {
           "type": "string",
-          "description": "Reference to the User who added this worship song. (Relationship: User 1:N WorshipSong)"
+          "description": "Reference to the User who uploaded this song. (Relationship: User 1:N WorshipSong)"
         },
         "createdAt": {
           "type": "string",
-          "description": "Timestamp when the worship song was added.",
+          "description": "Timestamp when the worship song was uploaded.",
           "format": "date-time"
         }
       },
@@ -146,11 +147,11 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Audiobook",
       "type": "object",
-      "description": "Represents an audiobook available in the application's media library.",
+      "description": "Represents an audiobook available in the application's media library, uploaded by authenticated users.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the Audiobook entity."
+          "description": "Unique identifier for the Audiobook entity. (Primary Key)"
         },
         "title": {
           "type": "string",
@@ -162,25 +163,25 @@
         },
         "description": {
           "type": "string",
-          "description": "A brief description or synopsis of the audiobook."
+          "description": "A summary or description of the audiobook."
         },
         "audioUrl": {
           "type": "string",
-          "description": "URL of the audio file for the audiobook, hosted on Firebase Storage.",
+          "description": "URL of the audio file for the audiobook, stored in Firebase Storage.",
           "format": "uri"
         },
         "imageUrl": {
           "type": "string",
-          "description": "URL of the cover image for the audiobook, hosted on Cloudinary.",
+          "description": "URL of the cover art or thumbnail image for the audiobook.",
           "format": "uri"
         },
         "userId": {
           "type": "string",
-          "description": "Reference to the User who added this audiobook. (Relationship: User 1:N Audiobook)"
+          "description": "Reference to the User who uploaded this audiobook. (Relationship: User 1:N Audiobook)"
         },
         "createdAt": {
           "type": "string",
-          "description": "Timestamp when the audiobook was added.",
+          "description": "Timestamp when the audiobook was uploaded.",
           "format": "date-time"
         }
       },
@@ -199,11 +200,11 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Church",
       "type": "object",
-      "description": "Represents a church entry in the directory, managed by its owner.",
+      "description": "Represents a church entry in the directory, managed by its registered owner.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the Church entity."
+          "description": "Unique identifier for the Church entity. (Primary Key)"
         },
         "ownerId": {
           "type": "string",
@@ -215,33 +216,33 @@
         },
         "description": {
           "type": "string",
-          "description": "A description of the church, its mission, or history."
+          "description": "A detailed description of the church, its mission, and values."
         },
         "membersCount": {
           "type": "number",
-          "description": "The approximate number of members in the church congregation."
+          "description": "The estimated number of members attending the church."
         },
         "activities": {
           "type": "string",
-          "description": "Description of the main activities or services offered by the church."
+          "description": "A description of regular activities or services offered by the church."
         },
         "address": {
           "type": "string",
-          "description": "The physical address of the church."
+          "description": "The physical street address of the church."
         },
         "locationUrl": {
           "type": "string",
-          "description": "A URL pointing to the church's location on a map (e.g., Google Maps link).",
+          "description": "A URL pointing to the church's location on a map (e.g., Google Maps).",
           "format": "uri"
         },
         "imageUrl": {
           "type": "string",
-          "description": "URL of the primary image for the church, hosted on Cloudinary.",
+          "description": "URL of the main image representing the church, hosted on Cloudinary.",
           "format": "uri"
         },
         "createdAt": {
           "type": "string",
-          "description": "Timestamp when the church profile was created.",
+          "description": "Timestamp when the church profile was first created.",
           "format": "date-time"
         },
         "updatedAt": {
@@ -264,31 +265,31 @@
         "updatedAt"
       ]
     },
-    "ChurchNews": {
+    "ChurchNewsArticle": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "ChurchNews",
+      "title": "ChurchNewsArticle",
       "type": "object",
-      "description": "Represents a news article specific to a particular church, published within its subcollection.",
+      "description": "Represents a news article specific to a particular church, posted by the church owner.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the ChurchNews entity."
+          "description": "Unique identifier for the ChurchNewsArticle entity. (Primary Key)"
         },
         "churchId": {
           "type": "string",
-          "description": "Reference to the parent Church entity this news belongs to. (Relationship: Church 1:N ChurchNews)"
+          "description": "Reference to the Church entity this news article belongs to. (Relationship: Church 1:N ChurchNewsArticle)"
         },
         "title": {
           "type": "string",
-          "description": "The title of the church-specific news article."
+          "description": "The headline or title of the church-specific news article."
         },
         "content": {
           "type": "string",
-          "description": "The full content of the church news article."
+          "description": "The full body content of the church news article."
         },
         "imageUrl": {
           "type": "string",
-          "description": "URL of the image associated with the church news, hosted on Cloudinary.",
+          "description": "URL of the main image associated with the church news article, hosted on Cloudinary.",
           "format": "uri"
         },
         "createdAt": {
@@ -310,11 +311,11 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Prayer",
       "type": "object",
-      "description": "Represents a prayer request or message posted on the community prayer board.",
+      "description": "Represents a prayer request or post submitted by a user on the prayer board.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the Prayer entity."
+          "description": "Unique identifier for the Prayer entity. (Primary Key)"
         },
         "userId": {
           "type": "string",
@@ -322,11 +323,11 @@
         },
         "username": {
           "type": "string",
-          "description": "The username of the user who posted the prayer (denormalized for display)."
+          "description": "The username of the user who posted the prayer (denormalized for display purposes)."
         },
         "title": {
           "type": "string",
-          "description": "The title or subject of the prayer."
+          "description": "The title or subject of the prayer request."
         },
         "content": {
           "type": "string",
@@ -371,11 +372,11 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "PrayerLike",
       "type": "object",
-      "description": "Represents a 'like' action on a prayer post by a user.",
+      "description": "Represents a 'like' action on a specific prayer post by a user.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the PrayerLike entity (e.g., a compound ID of userId and prayerId)."
+          "description": "Unique identifier for the PrayerLike entity. (Primary Key)"
         },
         "prayerId": {
           "type": "string",
@@ -402,11 +403,11 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "PrayerComment",
       "type": "object",
-      "description": "Represents a comment made on a prayer post.",
+      "description": "Represents a comment made on a prayer post by a user.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the PrayerComment entity."
+          "description": "Unique identifier for the PrayerComment entity. (Primary Key)"
         },
         "prayerId": {
           "type": "string",
@@ -418,11 +419,11 @@
         },
         "username": {
           "type": "string",
-          "description": "The username of the user who posted the comment (denormalized for display)."
+          "description": "The username of the user who posted the comment (denormalized for display purposes)."
         },
         "content": {
           "type": "string",
-          "description": "The content of the comment."
+          "description": "The text content of the comment."
         },
         "createdAt": {
           "type": "string",
@@ -447,7 +448,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the Testimony entity."
+          "description": "Unique identifier for the Testimony entity. (Primary Key)"
         },
         "userId": {
           "type": "string",
@@ -455,7 +456,7 @@
         },
         "username": {
           "type": "string",
-          "description": "The username of the user who posted the testimony (denormalized for display)."
+          "description": "The username of the user who posted the testimony (denormalized for display purposes)."
         },
         "title": {
           "type": "string",
@@ -489,11 +490,11 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "TestimonyComment",
       "type": "object",
-      "description": "Represents a comment made on a testimony post.",
+      "description": "Represents a comment made on a testimony post by a user.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the TestimonyComment entity."
+          "description": "Unique identifier for the TestimonyComment entity. (Primary Key)"
         },
         "testimonyId": {
           "type": "string",
@@ -505,11 +506,11 @@
         },
         "username": {
           "type": "string",
-          "description": "The username of the user who posted the comment (denormalized for display)."
+          "description": "The username of the user who posted the comment (denormalized for display purposes)."
         },
         "content": {
           "type": "string",
-          "description": "The content of the comment."
+          "description": "The text content of the comment."
         },
         "createdAt": {
           "type": "string",
@@ -542,59 +543,75 @@
           "schema": {
             "$ref": "#/backend/entities/User"
           },
-          "description": "Stores user profiles, identified by their Firebase Auth UID. Includes administrative role information. Private for write access, public for read.",
+          "description": "Stores user profiles linked to Firebase Authentication. The 'isAdmin' field has been removed and replaced by the existence of a document in the '/roles_admin' collection for authorization independence.",
           "params": [
             {
               "name": "userId",
-              "description": "The unique identifier of the user, corresponding to Firebase Authentication UID."
+              "description": "The unique identifier of the user, corresponding to their Firebase Authentication UID."
             }
           ]
         }
       },
       {
-        "path": "/news/{newsId}",
+        "path": "/roles_admin/{adminId}",
+        "definition": {
+          "entityName": "RoleAdmin",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Dedicated collection for administrative roles. The existence of a document at `/roles_admin/{request.auth.uid}` indicates the user has admin privileges. This structure ensures atomic checks for admin authorization, eliminating the need for `get()` calls on the user document.",
+          "params": [
+            {
+              "name": "adminId",
+              "description": "The unique identifier (UID) of a user who has administrative privileges."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/newsArticles/{newsArticleId}",
         "definition": {
           "entityName": "NewsArticle",
           "schema": {
             "$ref": "#/backend/entities/NewsArticle"
           },
-          "description": "Collection of public news articles. Accessible to all for reading, and writeable only by administrators.",
+          "description": "Main collection for general news articles. All articles are publicly readable. Write, update, and delete operations are restricted to authenticated administrators.",
           "params": [
             {
-              "name": "newsId",
-              "description": "The unique identifier of the news article."
+              "name": "newsArticleId",
+              "description": "The unique identifier for a news article."
             }
           ]
         }
       },
       {
-        "path": "/worshipSongs/{songId}",
+        "path": "/worshipSongs/{worshipSongId}",
         "definition": {
           "entityName": "WorshipSong",
           "schema": {
             "$ref": "#/backend/entities/WorshipSong"
           },
-          "description": "Collection of worship songs. Publicly readable, authenticated users can create, and only the original uploader (userId) can delete.",
+          "description": "Collection for worship songs. All songs are publicly readable. Authenticated users can create new songs, but only the original uploader (owner) can delete their own songs.",
           "params": [
             {
-              "name": "songId",
-              "description": "The unique identifier of the worship song."
+              "name": "worshipSongId",
+              "description": "The unique identifier for a worship song."
             }
           ]
         }
       },
       {
-        "path": "/audiobooks/{bookId}",
+        "path": "/audiobooks/{audiobookId}",
         "definition": {
           "entityName": "Audiobook",
           "schema": {
             "$ref": "#/backend/entities/Audiobook"
           },
-          "description": "Collection of audiobooks. Publicly readable, authenticated users can create, and only the original uploader (userId) can delete.",
+          "description": "Collection for audiobooks. All audiobooks are publicly readable. Authenticated users can create new audiobooks, but only the original uploader (owner) can delete their own audiobooks.",
           "params": [
             {
-              "name": "bookId",
-              "description": "The unique identifier of the audiobook."
+              "name": "audiobookId",
+              "description": "The unique identifier for an audiobook."
             }
           ]
         }
@@ -606,31 +623,31 @@
           "schema": {
             "$ref": "#/backend/entities/Church"
           },
-          "description": "Directory of churches. Publicly readable, authenticated users can create, and only the owner (ownerId) can update or delete. Includes denormalized 'ownerId' for authorization.",
+          "description": "Collection for church profiles. All church profiles are publicly readable. Authenticated users can create new profiles, but only the designated owner can update or delete their church's profile.",
           "params": [
             {
               "name": "churchId",
-              "description": "The unique identifier of the church."
+              "description": "The unique identifier for a church profile."
             }
           ]
         }
       },
       {
-        "path": "/churches/{churchId}/churchNews/{newsId}",
+        "path": "/churches/{churchId}/churchNewsArticles/{churchNewsArticleId}",
         "definition": {
-          "entityName": "ChurchNews",
+          "entityName": "ChurchNewsArticle",
           "schema": {
-            "$ref": "#/backend/entities/ChurchNews"
+            "$ref": "#/backend/entities/ChurchNewsArticle"
           },
-          "description": "Subcollection of news specific to a church. Publicly readable, writeable only by the church owner. Includes denormalized 'churchOwnerId' for authorization independence.",
+          "description": "Subcollection for news articles specific to a particular church. These articles are publicly readable. Write operations (create, update, delete) are restricted to the owner of the parent `Church` document. This document includes a denormalized 'churchOwnerId' field for authorization independence.",
           "params": [
             {
               "name": "churchId",
               "description": "The unique identifier of the parent church."
             },
             {
-              "name": "newsId",
-              "description": "The unique identifier of the church-specific news article."
+              "name": "churchNewsArticleId",
+              "description": "The unique identifier for a church-specific news article."
             }
           ]
         }
@@ -642,51 +659,51 @@
           "schema": {
             "$ref": "#/backend/entities/Prayer"
           },
-          "description": "Collection of community prayer requests. Publicly readable, authenticated users can create, and only the poster (userId) can delete. Includes denormalized 'username' for display.",
+          "description": "Collection for user-posted prayer requests. All prayer posts are publicly readable. Authenticated users can create new prayer requests, but only the original poster (owner) can delete their own requests.",
           "params": [
             {
               "name": "prayerId",
-              "description": "The unique identifier of the prayer request."
+              "description": "The unique identifier for a prayer request."
             }
           ]
         }
       },
       {
-        "path": "/prayers/{prayerId}/likes/{likeId}",
+        "path": "/prayers/{prayerId}/prayerLikes/{userId}",
         "definition": {
           "entityName": "PrayerLike",
           "schema": {
             "$ref": "#/backend/entities/PrayerLike"
           },
-          "description": "Subcollection of likes for a specific prayer. Publicly readable, authenticated users can create and delete their own likes. 'likeId' can be a composite of userId and prayerId.",
+          "description": "Subcollection for recording likes on a specific prayer post. These are publicly readable. Authenticated users can create a like, and only the user who created a like can delete it. The document ID (`userId`) is set to the liking user's UID to ensure uniqueness per user per prayer.",
           "params": [
             {
               "name": "prayerId",
-              "description": "The unique identifier of the parent prayer."
+              "description": "The unique identifier of the parent prayer request."
             },
             {
-              "name": "likeId",
-              "description": "The unique identifier of the prayer like."
+              "name": "userId",
+              "description": "The unique identifier of the user who liked the prayer. This also serves as the document ID for the like."
             }
           ]
         }
       },
       {
-        "path": "/prayers/{prayerId}/comments/{commentId}",
+        "path": "/prayers/{prayerId}/prayerComments/{prayerCommentId}",
         "definition": {
           "entityName": "PrayerComment",
           "schema": {
             "$ref": "#/backend/entities/PrayerComment"
           },
-          "description": "Subcollection of comments for a specific prayer. Publicly readable, authenticated users can create, and only the poster (userId) can delete. Includes denormalized 'username' for display.",
+          "description": "Subcollection for comments on a prayer post. All comments are publicly readable. Authenticated users can create comments, and only the original commenter (owner) can delete their own comments.",
           "params": [
             {
               "name": "prayerId",
-              "description": "The unique identifier of the parent prayer."
+              "description": "The unique identifier of the parent prayer request."
             },
             {
-              "name": "commentId",
-              "description": "The unique identifier of the prayer comment."
+              "name": "prayerCommentId",
+              "description": "The unique identifier for a comment on a prayer request."
             }
           ]
         }
@@ -698,36 +715,36 @@
           "schema": {
             "$ref": "#/backend/entities/Testimony"
           },
-          "description": "Collection of personal testimonies. Publicly readable, authenticated users can create, and only the poster (userId) can delete. Includes denormalized 'username' for display.",
+          "description": "Collection for user-posted testimonies. All testimonies are publicly readable. Authenticated users can create new testimonies, but only the original poster (owner) can delete their own testimonies.",
           "params": [
             {
               "name": "testimonyId",
-              "description": "The unique identifier of the testimony."
+              "description": "The unique identifier for a testimony."
             }
           ]
         }
       },
       {
-        "path": "/testimonies/{testimonyId}/comments/{commentId}",
+        "path": "/testimonies/{testimonyId}/testimonyComments/{testimonyCommentId}",
         "definition": {
           "entityName": "TestimonyComment",
           "schema": {
             "$ref": "#/backend/entities/TestimonyComment"
           },
-          "description": "Subcollection of comments for a specific testimony. Publicly readable, authenticated users can create, and only the poster (userId) can delete. Includes denormalized 'username' for display.",
+          "description": "Subcollection for comments on a testimony post. All comments are publicly readable. Authenticated users can create comments, and only the original commenter (owner) can delete their own comments.",
           "params": [
             {
               "name": "testimonyId",
               "description": "The unique identifier of the parent testimony."
             },
             {
-              "name": "commentId",
-              "description": "The unique identifier of the testimony comment."
+              "name": "testimonyCommentId",
+              "description": "The unique identifier for a comment on a testimony."
             }
           ]
         }
       }
     ],
-    "reasoning": "The Firestore data structure for 'ITGELIIN GAL' is designed with a strong emphasis on security, scalability, and debuggability, adhering to the core design principles.\n\n**Authorization Independence (CRITICAL) & Denormalization:**\n\nTo ensure authorization independence, a key strategy is the denormalization of authorization context. This eliminates the need for `get()` calls in security rules, which are difficult to debug, break atomic operations, and introduce latency. For example:\n\n*   **`ChurchNews` Authorization:** The original security rules for `churchNews` relied on fetching the `ownerId` from the parent `Church` document using a `get()` call. To address this, the `ChurchNews` entity has been modified to include a denormalized `churchOwnerId` field. This field will store the `ownerId` of the parent church directly within each `churchNews` document. Consequently, the security rule for writing to `churchNews` can now directly reference `resource.data.churchOwnerId`, making the authorization check atomic and independent of parent documents. This allows for creating new churches and their initial news articles in a single batch or transaction without complex rule interactions.\n*   **Other Owned Entities:** For entities like `WorshipSong`, `Audiobook`, `Prayer`, and `Testimony`, authorization relies on an `userId` field within the document itself (e.g., `resource.data.userId`). Similarly, for `Church` entities, an `ownerId` field (`resource.data.ownerId`) is used. These fields are directly available on the document being accessed, ensuring authorization independence without requiring `get()` calls.\n*   **`isAdmin` Role:** The `isAdmin()` function in the security rules uses a `get()` call to fetch the `isAdmin` boolean from the user's own document (`/users/{uid}`). While technically a `get()`, this is a common and pragmatic exception for global, user-specific roles. It's generally accepted because it's a lookup on the current `request.auth.uid`'s own profile, which is highly optimized by Firebase and simplifies global role management, avoiding the need to denormalize `isAdmin` into every document across the database where admin access is required. This balances strict authorization independence with practical manageability for global roles.\n\n**Querying for Authorization Posture (QAPs):**\n\nThe structure facilitates secure `list` operations (QAPs) by ensuring that security rules are not used as filters. This is achieved through:\n\n*   **Structural Segregation:** Collections are designed so that all documents within them share a homogeneous security posture. For instance, `/news` is publicly readable, and `/worshipSongs` are also publicly readable. For user-specific operations (e.g., deleting a worship song or a prayer), the `userId` or `ownerId` field in the document allows the rules to grant write access only to the authenticated owner, without restricting `list` reads for others.\n*   **Publicly Readable Collections:** Most top-level collections like `news`, `worshipSongs`, `audiobooks`, `churches`, `prayers`, and `testimonies` are designed for public read access. This inherently satisfies QAPs for `list` operations as any client query on these collections will return all documents that match the query, without being filtered by security rules (since all are readable).\n*   **Owner-Based Write/Delete:** For operations requiring ownership (e.g., updating/deleting a church, deleting a worship song), the `isOwner(resource.data.ownerId)` or `isOwner(resource.data.userId)` rule ensures that the client-side query is not implicitly filtering results; it's simply defining who has permission to modify specific documents, not which documents can be listed.\n\n**Other Principles:**\n\n*   **Clarity of Intent:** Path names (e.g., `/users/{userId}`, `/churches/{churchId}/churchNews/{newsId}`) and field names (`ownerId`, `userId`, `isAdmin`) are explicit, making the authorization logic transparent.\n*   **DBAC:** All roles (`isAdmin`, `ownerId`, `userId`) are stored in the database, leveraging `request.auth.uid` for identity and role-based access control.\n*   **Invariants:** Timestamps (`createdAt`, `updatedAt`) are included for data integrity. `username` is denormalized in `Prayer` and `Testimony` for display purposes, which aids read performance but requires consistency management on writes."
+    "reasoning": "This Firestore structure is designed to adhere strictly to the core design principles: Authorization Independence, Clarity of Intent, DBAC (Database-Backed Access Control), QAPs (Rules are not Filters), and Invariants. The primary goal is to create a secure, scalable, and easily debuggable system with robust security rules.\n\n**Authorization Independence via Denormalization:**\n1.  **Admin Roles:** The original `isAdmin: boolean` field within the `User` entity, and its reliance on a `get()` call in security rules (e.g., `get(/users/$(request.auth.uid)).data.isAdmin`), has been refactored. Instead, a dedicated top-level collection `/roles_admin/{adminId}` is introduced. Admin privileges are now determined by the *existence* of a document at `/roles_admin/$(request.auth.uid)`. This completely eliminates `get()` calls for admin checks, ensuring atomic authorization operations and full Authorization Independence for admin-protected resources (like `NewsArticle` writes).\n2.  **ChurchNewsArticle Ownership:** The `ChurchNewsArticle` entity, which is a subcollection of `Church` (`/churches/{churchId}/churchNewsArticles/{churchNewsArticleId}`), originally depended on its parent `Church` document's `ownerId` for write authorization. This would necessitate a `get()` call in the security rules (`get(/churches/$(churchId)).data.ownerId`). To prevent this, the `ChurchNewsArticle` document will now include a denormalized `churchOwnerId` field. This `churchOwnerId` will be identical to the `ownerId` of its parent `Church` document at the time of creation/update, allowing security rules to check `isOwner(resource.data.churchOwnerId)` without any `get()` operations, thereby achieving Authorization Independence.\n\n**Structural Segregation (Homogeneous Security Posture):**\nEach collection and subcollection is designed with a homogeneous security posture. For example, `NewsArticles` are entirely public for reads and admin-only for writes. `WorshipSongs` and `Audiobooks` are public for reads, and user-owned for writes/deletes. This prevents mixing data with different access requirements within the same collection, simplifying security rules. For user-specific data (like profiles, owned media), hierarchical paths (`/users/{userId}/...` is generally preferred, though for media items like `worshipSongs` and `audiobooks`, global collections with `userId` ownership are used as per the request, which is also a valid pattern when the items are generally public but ownership-managed).\n\n**QAPs (Rules are not Filters):**\nAll top-level collections (e.g., `/newsArticles`, `/worshipSongs`, `/audiobooks`, `/churches`, `/prayers`, `/testimonies`) and their subcollections are designed for public read access (`allow read: if true;`) or authenticated read access (`allow read: if isAuthenticated();`). This ensures that `list` operations are secure by design, as the rules grant access to all documents in the collection, rather than relying on complex filtering logic within the rules themselves. No read operation requires dynamic filtering by security rules based on user roles or ownership, thus adhering to the QAPs principle."
   }
 }
