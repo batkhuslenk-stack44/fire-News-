@@ -10,17 +10,21 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, deleteDoc, doc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { collection, query, orderBy, onSnapshot, doc } from 'firebase/firestore';
+import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { useFirestore } from '@/firebase';
+import { addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { uploadToCloudinary } from '@/lib/cloudinary';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Trash2, Edit, Plus, FileImage } from 'lucide-react';
+import { Trash2, Edit, Plus, FileImage, Music, FileAudio } from 'lucide-react';
 import Image from 'next/image';
 
 export default function AdminPage() {
   const { userProfile, loading: authLoading } = useAuth();
+  const db = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+  const storage = getStorage();
   
   const [activeTab, setActiveTab] = useState('add-news');
   const [news, setNews] = useState<any[]>([]);
@@ -32,6 +36,13 @@ export default function AdminPage() {
   const [content, setContent] = useState('');
   const [category, setCategory] = useState('');
   const [imageFile, setImageFile] = useState<File | null>(null);
+  
+  // Song Form State
+  const [songTitle, setSongTitle] = useState('');
+  const [artist, setArtist] = useState('');
+  const [audioFile, setAudioFile] = useState<File | null>(null);
+  const [songImageFile, setSongImageFile] = useState<File | null>(null);
+  
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -50,7 +61,7 @@ export default function AdminPage() {
       
       return () => { unsubNews(); unsubSongs(); };
     }
-  }, [userProfile]);
+  }, [userProfile, db]);
 
   const handleAddNews = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,10 +70,10 @@ export default function AdminPage() {
     setSubmitting(true);
     try {
       const imageUrl = await uploadToCloudinary(imageFile);
-      await addDoc(collection(db, 'news'), {
+      addDocumentNonBlocking(collection(db, 'news'), {
         title, excerpt, content, category, imageUrl,
         date: new Date().toLocaleDateString('mn-MN'),
-        createdAt: serverTimestamp()
+        createdAt: new Date().toISOString()
       });
       toast({ title: "Мэдээ нэмэгдлээ" });
       setTitle(''); setExcerpt(''); setContent(''); setCategory(''); setImageFile(null);
@@ -74,9 +85,43 @@ export default function AdminPage() {
     }
   };
 
-  const handleDeleteNews = async (id: string) => {
+  const handleAddSong = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!audioFile || !songImageFile) return toast({ variant: "destructive", title: "Дуу болон зураг сонгоно уу" });
+    
+    setSubmitting(true);
+    try {
+      // Audio-г Firebase Storage руу хуулах
+      const audioRef = ref(storage, `songs/${Date.now()}_${audioFile.name}`);
+      await uploadBytes(audioRef, audioFile);
+      const audioUrl = await getDownloadURL(audioRef);
+      
+      // Зургийг Cloudinary руу хуулах
+      const imageUrl = await uploadToCloudinary(songImageFile);
+      
+      addDocumentNonBlocking(collection(db, 'worshipSongs'), {
+        title: songTitle,
+        artist,
+        audioUrl,
+        imageUrl,
+        duration: "0:00", // Хөгжүүлэлтийн явцад тооцоолох боломжтой
+        userId: userProfile?.uid,
+        createdAt: new Date().toISOString()
+      });
+      
+      toast({ title: "Дуу амжилттай нэмэгдлээ" });
+      setSongTitle(''); setArtist(''); setAudioFile(null); setSongImageFile(null);
+      setActiveTab('manage-songs');
+    } catch (err) {
+      toast({ variant: "destructive", title: "Алдаа гарлаа" });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDelete = (coll: string, id: string) => {
     if (confirm('Устгахдаа итгэлтэй байна уу?')) {
-      await deleteDoc(doc(db, 'news', id));
+      deleteDocumentNonBlocking(doc(db, coll, id));
       toast({ title: "Устгагдлаа" });
     }
   };
@@ -93,9 +138,10 @@ export default function AdminPage() {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
-          <TabsList className="grid grid-cols-3 w-full max-w-2xl bg-muted/50 p-1">
+          <TabsList className="grid grid-cols-4 w-full max-w-3xl bg-muted/50 p-1">
             <TabsTrigger value="add-news" className="uppercase text-[10px] font-black tracking-widest">Мэдээ нэмэх</TabsTrigger>
             <TabsTrigger value="manage-news" className="uppercase text-[10px] font-black tracking-widest">Мэдээ удирдах</TabsTrigger>
+            <TabsTrigger value="add-song" className="uppercase text-[10px] font-black tracking-widest">Дуу нэмэх</TabsTrigger>
             <TabsTrigger value="manage-songs" className="uppercase text-[10px] font-black tracking-widest">Дуу удирдах</TabsTrigger>
           </TabsList>
 
@@ -112,30 +158,64 @@ export default function AdminPage() {
                     <Input value={category} onChange={e => setCategory(e.target.value)} required placeholder="Жишээ: Соёл, Шашин..." />
                   </div>
                 </div>
-                
                 <div className="space-y-2">
                   <Label>Товч утга (Excerpt)</Label>
                   <Textarea value={excerpt} onChange={e => setExcerpt(e.target.value)} required placeholder="Богино тайлбар..." />
                 </div>
-
                 <div className="space-y-2">
                   <Label>Үндсэн агуулга</Label>
                   <Textarea value={content} onChange={e => setContent(e.target.value)} required placeholder="Дэлгэрэнгүй мэдээлэл..." className="min-h-[200px]" />
                 </div>
-
                 <div className="space-y-2">
-                  <Label>Зураг</Label>
+                  <Label>Мэдээний зураг</Label>
                   <div className="border-2 border-dashed rounded-xl p-8 flex flex-col items-center justify-center space-y-4 hover:border-primary transition-colors cursor-pointer" onClick={() => document.getElementById('news-image')?.click()}>
                     <input id="news-image" type="file" className="hidden" accept="image/*" onChange={e => setImageFile(e.target.files?.[0] || null)} />
                     <FileImage className="h-10 w-10 text-muted-foreground" />
-                    <p className="text-sm font-medium text-muted-foreground">
-                      {imageFile ? imageFile.name : "Зураг чирж тавих эсвэл энд дарж сонгоно уу"}
-                    </p>
+                    <p className="text-sm font-medium text-muted-foreground">{imageFile ? imageFile.name : "Зураг сонгоно уу"}</p>
+                  </div>
+                </div>
+                <Button type="submit" disabled={submitting} className="w-full uppercase font-black tracking-widest h-12">
+                  {submitting ? "Уншиж байна..." : "Нийтлэх"}
+                </Button>
+              </form>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="add-song">
+            <div className="max-w-3xl bg-card border rounded-2xl p-8 glass">
+              <form onSubmit={handleAddSong} className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label>Дууны нэр</Label>
+                    <Input value={songTitle} onChange={e => setSongTitle(e.target.value)} required placeholder="Дууны нэр..." />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Дуучин / Хамтлаг</Label>
+                    <Input value={artist} onChange={e => setArtist(e.target.value)} required placeholder="Уран бүтээлч..." />
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label>Дууны файл (Audio)</Label>
+                    <div className="border-2 border-dashed rounded-xl p-4 flex flex-col items-center justify-center space-y-2 hover:border-primary transition-colors cursor-pointer" onClick={() => document.getElementById('song-audio')?.click()}>
+                      <input id="song-audio" type="file" className="hidden" accept="audio/*" onChange={e => setAudioFile(e.target.files?.[0] || null)} />
+                      <FileAudio className="h-8 w-8 text-muted-foreground" />
+                      <p className="text-xs font-medium text-muted-foreground text-center">{audioFile ? audioFile.name : "Аудио файл сонгоно уу"}</p>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Дууны зураг (Cover)</Label>
+                    <div className="border-2 border-dashed rounded-xl p-4 flex flex-col items-center justify-center space-y-2 hover:border-primary transition-colors cursor-pointer" onClick={() => document.getElementById('song-image')?.click()}>
+                      <input id="song-image" type="file" className="hidden" accept="image/*" onChange={e => setSongImageFile(e.target.files?.[0] || null)} />
+                      <FileImage className="h-8 w-8 text-muted-foreground" />
+                      <p className="text-xs font-medium text-muted-foreground text-center">{songImageFile ? songImageFile.name : "Ковер зураг сонгоно уу"}</p>
+                    </div>
                   </div>
                 </div>
 
                 <Button type="submit" disabled={submitting} className="w-full uppercase font-black tracking-widest h-12">
-                  {submitting ? "Уншиж байна..." : "Нийтлэх"}
+                  {submitting ? "Дууг хуулж байна..." : "Дуу нэмэх"}
                 </Button>
               </form>
             </div>
@@ -146,10 +226,10 @@ export default function AdminPage() {
               <Table>
                 <TableHeader className="bg-muted/50">
                   <TableRow>
-                    <TableHead className="uppercase text-[10px] font-black tracking-widest">Зураг</TableHead>
-                    <TableHead className="uppercase text-[10px] font-black tracking-widest">Гарчиг</TableHead>
-                    <TableHead className="uppercase text-[10px] font-black tracking-widest">Огноо</TableHead>
-                    <TableHead className="uppercase text-[10px] font-black tracking-widest text-right">Үйлдэл</TableHead>
+                    <TableHead>Зураг</TableHead>
+                    <TableHead>Гарчиг</TableHead>
+                    <TableHead>Огноо</TableHead>
+                    <TableHead className="text-right">Үйлдэл</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -163,10 +243,7 @@ export default function AdminPage() {
                       <TableCell className="font-bold">{item.title}</TableCell>
                       <TableCell className="text-muted-foreground text-xs">{item.date}</TableCell>
                       <TableCell className="text-right space-x-2">
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-primary">
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDeleteNews(item.id)} className="h-8 w-8 text-destructive">
+                        <Button variant="ghost" size="icon" onClick={() => handleDelete('news', item.id)} className="h-8 w-8 text-destructive">
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </TableCell>
@@ -178,21 +255,39 @@ export default function AdminPage() {
           </TabsContent>
 
           <TabsContent value="manage-songs">
-             <div className="bg-card border rounded-2xl p-8 glass text-center">
-                <Music className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-xl font-bold mb-2">Дуу удирдах хэсэг</h3>
-                <p className="text-muted-foreground mb-6">Одоогоор энэ хэсэг хөгжүүлэгдэж байна.</p>
-                <Button className="uppercase font-black tracking-widest"><Plus className="mr-2 h-4 w-4" /> Шинэ дуу нэмэх</Button>
-             </div>
+             <div className="bg-card border rounded-2xl overflow-hidden glass">
+              <Table>
+                <TableHeader className="bg-muted/50">
+                  <TableRow>
+                    <TableHead>Ковер</TableHead>
+                    <TableHead>Нэр</TableHead>
+                    <TableHead>Уран бүтээлч</TableHead>
+                    <TableHead className="text-right">Үйлдэл</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {songs.map((item) => (
+                    <TableRow key={item.id}>
+                      <TableCell>
+                        <div className="relative h-12 w-12 rounded-md overflow-hidden">
+                          <Image src={item.imageUrl} alt={item.title} fill className="object-cover" />
+                        </div>
+                      </TableCell>
+                      <TableCell className="font-bold">{item.title}</TableCell>
+                      <TableCell className="text-muted-foreground text-xs">{item.artist}</TableCell>
+                      <TableCell className="text-right space-x-2">
+                        <Button variant="ghost" size="icon" onClick={() => handleDelete('worshipSongs', item.id)} className="h-8 w-8 text-destructive">
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </TabsContent>
         </Tabs>
       </main>
     </div>
   );
 }
-
-const Music = ({ className }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />
-  </svg>
-);
