@@ -2,27 +2,33 @@
 
 Монголын Христэд итгэгчдийн нэгдсэн мэдээ мэдээллийн портал.
 
-## Deployment Instructions
+## GitHub-д холбох заавар (Deployment Guide)
 
-### Vercel Deployment
+Би (AI) таны өмнөөс шууд GitHub репозитор үүсгэж чадахгүй тул та дараах алхмуудыг өөрөө хийгээрэй:
 
-1. **Push to GitHub**: First, push your current code to a GitHub, GitLab, or Bitbucket repository.
-2. **Import to Vercel**: Go to [Vercel](https://vercel.com), click "Add New" -> "Project", and import your repository.
-3. **Set Environment Variables**: In the Vercel project settings, add the following environment variables from your Firebase Project:
+1.  **GitHub дээр шинэ репозитор үүсгэх**: [github.com/new](https://github.com/new) руу орж "itgeliin-gal" нэртэй хоосон репозитор үүсгэнэ үү.
+2.  **Кодоо холбох (Терминал дээр)**:
+    ```bash
+    git init
+    git add .
+    git commit -m "Initial commit from Firebase Studio"
+    git branch -M main
+    git remote add origin https://github.com/ТАНЫ_ХЭРЭГЛЭГЧИЙН_НЭР/itgeliin-gal.git
+    git push -u origin main
+    ```
+
+## Vercel Deployment
+
+GitHub-д кодоо оруулсны дараа Vercel-тэй холбохдоо:
+
+1. **Import to Vercel**: [Vercel](https://vercel.com) руу орж "Add New Project" дээр дараад GitHub репозитороо сонгоно.
+2. **Environment Variables**: Firebase-ийн тохиргоог (Project Settings > General хэсгээс) Vercel-ийн "Environment Variables" хэсэгт заавал нэмэх шаардлагатай:
    - `NEXT_PUBLIC_FIREBASE_API_KEY`
    - `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
    - `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
    - `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`
    - `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
    - `NEXT_PUBLIC_FIREBASE_APP_ID`
-4. **Deploy**: Click "Deploy". Vercel will automatically build and host your Next.js app.
-
-### Firebase App Hosting (Alternative)
-
-This project is also configured for Firebase App Hosting via `apphosting.yaml`.
-1. Go to the [Firebase Console](https://console.firebase.google.com/).
-2. Navigate to "Build" -> "App Hosting".
-3. Connect your GitHub repository and follow the setup wizard.
 
 ## Local Development
 
