@@ -2,27 +2,26 @@
 
 Монголын Христэд итгэгчдийн нэгдсэн мэдээ мэдээллийн портал.
 
-## GitHub-д оруулах заавар
+## GitHub-д Access Token ашиглан оруулах заавар
 
-Та өөрийн төслийн хавтас дотор (терминал дээр) дараах тушаалуудыг дарааллын дагуу ажиллуулна уу:
+Та өөрийн GitHub Access Token-ийг ашиглан кодоо оруулахын тулд терминал дээр дараах тушаалуудыг ажиллуулна уу:
 
+1. **Git-ийг эхлүүлэх болон кодоо бэлдэх:**
 ```bash
-# Git-ийг эхлүүлэх
 git init
-
-# Файлуудыг бэлтгэх
 git add .
-
-# Эхний commit хийх
 git commit -m "Initial commit from Firebase Studio"
-
-# Main салбарыг сонгох
 git branch -M main
+```
 
-# Таны GitHub репозиторыг холбох
-git remote add origin https://github.com/batkhuslenk-stack44/fire-News-.git
+2. **Access Token-ийг ашиглан Remote-оо холбох:**
+Доорх `<YOUR_TOKEN>` хэсэгт өөрийн GitHub-аас авсан Access Token-оо орлуулан бичээрэй:
+```bash
+git remote add origin https://<YOUR_TOKEN>@github.com/batkhuslenk-stack44/fire-News-.git
+```
 
-# Кодоо push хийж оруулах
+3. **Кодоо Push хийх:**
+```bash
 git push -u origin main
 ```
 
@@ -31,13 +30,13 @@ git push -u origin main
 GitHub-д кодоо оруулсны дараа Vercel-тэй холбохдоо:
 
 1. **Import to Vercel**: [Vercel](https://vercel.com) руу орж "Add New Project" дээр дараад GitHub репозитороо сонгоно.
-2. **Environment Variables**: Firebase-ийн тохиргоог Vercel-ийн "Environment Variables" хэсэгт заавал нэмэх шаардлагатай:
-   - `NEXT_PUBLIC_FIREBASE_API_KEY`: `AIzaSyBaL5Hn6_S2jDhRKWB_vzH74up4E1TAe50`
-   - `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`: `studio-1592694231-d0dfa.firebaseapp.com`
-   - `NEXT_PUBLIC_FIREBASE_PROJECT_ID`: `studio-1592694231-d0dfa`
-   - `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`: `studio-1592694231-d0dfa.appspot.com`
-   - `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`: `838399823637`
-   - `NEXT_PUBLIC_FIREBASE_APP_ID`: `1:838399823637:web:98d31523c96a71cea9a31c`
+2. **Environment Variables**: Firebase-ийн тохиргоог Vercel-ийн "Environment Variables" хэсэгт заавал нэмэх шаардлагатай (Firebase Console-оос авна):
+   - `NEXT_PUBLIC_FIREBASE_API_KEY`
+   - `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
+   - `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
+   - `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`
+   - `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
+   - `NEXT_PUBLIC_FIREBASE_APP_ID`
 
 ## Local Development
 
