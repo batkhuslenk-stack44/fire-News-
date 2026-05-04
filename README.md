@@ -4,7 +4,7 @@
 
 ## GitHub-д Access Token ашиглан оруулах заавар
 
-Та өөрийн GitHub Access Token-ийг ашиглан кодоо оруулахын тулд терминал дээр дараах тушаалуудыг ажиллуулна уу:
+Та өөрийн GitHub Access Token-ийг ашиглан кодоо оруулахын тулд терминал дээр дараах тушаалуудыг дарааллаар нь ажиллуулна уу:
 
 1. **Git-ийг эхлүүлэх болон кодоо бэлдэх:**
 ```bash
@@ -30,7 +30,7 @@ git push -u origin main
 GitHub-д кодоо оруулсны дараа Vercel-тэй холбохдоо:
 
 1. **Import to Vercel**: [Vercel](https://vercel.com) руу орж "Add New Project" дээр дараад GitHub репозитороо сонгоно.
-2. **Environment Variables**: Firebase-ийн тохиргоог Vercel-ийн "Environment Variables" хэсэгт заавал нэмэх шаардлагатай (Firebase Console-оос авна):
+2. **Environment Variables**: Firebase-ийн тохиргоог Vercel-ийн "Environment Variables" хэсэгт заавал нэмэх шаардлагатай:
    - `NEXT_PUBLIC_FIREBASE_API_KEY`
    - `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
    - `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
