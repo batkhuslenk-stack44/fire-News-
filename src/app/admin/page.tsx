@@ -32,6 +32,7 @@ export default function AdminPage() {
   const [content, setContent] = useState('');
   const [category, setCategory] = useState('');
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -52,23 +53,49 @@ export default function AdminPage() {
     }
   }, [userProfile]);
 
+  const handleImageChange = (file: File | null) => {
+    setImageFile(file);
+    if (file) {
+      const previewUrl = URL.createObjectURL(file);
+      setImagePreview(previewUrl);
+      console.log('[Image Selected]', {
+        name: file.name,
+        size: `${(file.size / 1024).toFixed(1)} KB`,
+        type: file.type,
+        previewUrl,
+      });
+    } else {
+      setImagePreview(null);
+      console.log('[Image Cleared]');
+    }
+  };
+
   const handleAddNews = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!imageFile) return toast({ variant: "destructive", title: "Зураг сонгоно уу" });
     
     setSubmitting(true);
+    console.log('[Upload Start]', { title, category, imageFile: imageFile.name });
     try {
+      console.log('[Cloudinary] Uploading image...');
       const imageUrl = await uploadToCloudinary(imageFile);
-      await addDoc(collection(db, 'news'), {
+      console.log('[Cloudinary] Upload success:', imageUrl);
+
+      console.log('[Firestore] Saving news document...');
+      const docRef = await addDoc(collection(db, 'news'), {
         title, excerpt, content, category, imageUrl,
         date: new Date().toLocaleDateString('mn-MN'),
         createdAt: serverTimestamp()
       });
-      toast({ title: "Мэдээ нэмэгдлээ" });
-      setTitle(''); setExcerpt(''); setContent(''); setCategory(''); setImageFile(null);
+      console.log('[Firestore] Document saved with ID:', docRef.id);
+
+      toast({ title: "Мэдээ нэмэгдлээ ✅" });
+      setTitle(''); setExcerpt(''); setContent(''); setCategory('');
+      setImageFile(null); setImagePreview(null);
       setActiveTab('manage-news');
     } catch (err) {
-      toast({ variant: "destructive", title: "Алдаа гарлаа" });
+      console.error('[Upload Error]', err);
+      toast({ variant: "destructive", title: "Алдаа гарлаа", description: String(err) });
     } finally {
       setSubmitting(false);
     }
@@ -78,6 +105,29 @@ export default function AdminPage() {
     if (confirm('Устгахдаа итгэлтэй байна уу?')) {
       await deleteDoc(doc(db, 'news', id));
       toast({ title: "Устгагдлаа" });
+    }
+  };
+
+  const handleGenerateTestPost = async () => {
+    setSubmitting(true);
+    try {
+      const dummyImageUrl = 'https://res.cloudinary.com/dtpelsmic/image/upload/v1777867410/xklkprbdm2moke5nlhgy.jpg';
+      await addDoc(collection(db, 'news'), {
+        title: "🔥 Автомат Тест Мэдээ - " + Math.floor(Math.random() * 1000),
+        excerpt: "Энэхүү мэдээг холболт шалгах зорилгоор автоматаар үүсгэлээ. Firebase болон Cloudinary хэвийн ажиллаж байна.",
+        content: "Амжилттай! Таны Firebase-ийн Authentication, Database, болон Storage бүрэн зөв холбогдож ажиллаж байна. Энэ мэдээг устгаж болно.",
+        category: "Тест",
+        imageUrl: dummyImageUrl,
+        date: new Date().toLocaleDateString('mn-MN'),
+        createdAt: serverTimestamp()
+      });
+      toast({ title: "Тест мэдээ амжилттай нэмэгдлээ ✅" });
+      setActiveTab('manage-news');
+    } catch (err) {
+      console.error('[Generate Error]', err);
+      toast({ variant: "destructive", title: "Алдаа гарлаа", description: String(err) });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -125,18 +175,58 @@ export default function AdminPage() {
 
                 <div className="space-y-2">
                   <Label>Зураг</Label>
-                  <div className="border-2 border-dashed rounded-xl p-8 flex flex-col items-center justify-center space-y-4 hover:border-primary transition-colors cursor-pointer" onClick={() => document.getElementById('news-image')?.click()}>
-                    <input id="news-image" type="file" className="hidden" accept="image/*" onChange={e => setImageFile(e.target.files?.[0] || null)} />
-                    <FileImage className="h-10 w-10 text-muted-foreground" />
-                    <p className="text-sm font-medium text-muted-foreground">
-                      {imageFile ? imageFile.name : "Зураг чирж тавих эсвэл энд дарж сонгоно уу"}
-                    </p>
+                  <div
+                    className="border-2 border-dashed rounded-xl overflow-hidden hover:border-primary transition-colors cursor-pointer"
+                    onClick={() => document.getElementById('news-image')?.click()}
+                  >
+                    <input
+                      id="news-image"
+                      type="file"
+                      className="hidden"
+                      accept="image/*"
+                      onChange={e => handleImageChange(e.target.files?.[0] || null)}
+                    />
+                    {imagePreview ? (
+                      <div className="relative w-full aspect-video">
+                        <Image src={imagePreview} alt="Preview" fill className="object-cover" />
+                        <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                          <p className="text-white text-sm font-bold">Зураг солих</p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="p-8 flex flex-col items-center justify-center space-y-4">
+                        <FileImage className="h-10 w-10 text-muted-foreground" />
+                        <p className="text-sm font-medium text-muted-foreground text-center">
+                          Зураг чирж тавих эсвэл энд дарж сонгоно уу
+                        </p>
+                      </div>
+                    )}
                   </div>
+                  {imageFile && (
+                    <p className="text-xs text-muted-foreground font-mono">
+                      📎 {imageFile.name} — {(imageFile.size / 1024).toFixed(1)} KB
+                    </p>
+                  )}
                 </div>
 
                 <Button type="submit" disabled={submitting} className="w-full uppercase font-black tracking-widest h-12">
                   {submitting ? "Уншиж байна..." : "Нийтлэх"}
                 </Button>
+
+                <div className="pt-4 border-t mt-6">
+                  <Button 
+                    type="button" 
+                    onClick={handleGenerateTestPost} 
+                    disabled={submitting} 
+                    variant="secondary" 
+                    className="w-full uppercase font-bold tracking-widest h-12 bg-amber-500/10 text-amber-600 hover:bg-amber-500/20"
+                  >
+                    🚀 АВТОМАТААР ТЕСТ МЭДЭЭ ОРУУЛАХ
+                  </Button>
+                  <p className="text-[10px] text-muted-foreground text-center mt-2 uppercase tracking-widest font-bold">
+                    *Энэ товчийг дарснаар шууд бэлэн зураг, тексттэй мэдээ үүснэ.
+                  </p>
+                </div>
               </form>
             </div>
           </TabsContent>
