@@ -40,12 +40,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setUserProfile(docSnap.data() as UserProfile);
           setLoading(false);
         } else {
-          // Шинэ хэрэглэгч бүртгэх
           const newProfile = {
             uid: currentUser.uid,
             username: currentUser.displayName || currentUser.email?.split('@')[0] || 'Хэрэглэгч',
             email: currentUser.email || '',
-            isAdmin: false, // Анхдагч байдлаар админ биш
+            isAdmin: false,
             createdAt: serverTimestamp(),
           };
           setDoc(userDocRef, newProfile, { merge: true });

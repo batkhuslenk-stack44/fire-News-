@@ -30,10 +30,14 @@ git push -u origin main
 GitHub-д кодоо оруулсны дараа Vercel-тэй холбохдоо:
 
 1. **Import to Vercel**: [Vercel](https://vercel.com) руу орж "Add New Project" дээр дараад GitHub репозитороо сонгоно.
-2. **Environment Variables**: Firebase-ийн тохиргоог Vercel-ийн "Environment Variables" хэсэгт заавал нэмэх шаардлагатай (Firebase Console -> Project Settings хэсгээс харна уу).
+2. **Environment Variables**: Firebase-ийн тохиргоог Vercel-ийн "Environment Variables" хэсэгт нэмнэ.
+
+## Admin Panel нэвтрэх
+1. `/login` хуудсаар нэвтэрнэ.
+2. Firebase Console -> Firestore -> `users` цуглуулгаас өөрийн UID-тай документыг олж `isAdmin: true` болгоно.
+3. `/admin` хаягаар орж мэдээ, дуу нэмэх боломжтой болно.
 
 ## Local Development
-
 ```bash
 npm install
 npm run dev

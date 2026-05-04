@@ -16,7 +16,7 @@ import { useFirestore } from '@/firebase';
 import { addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { uploadToCloudinary } from '@/lib/cloudinary';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Trash2, Edit, Plus, FileImage, Music, FileAudio } from 'lucide-react';
+import { Trash2, FileImage, FileAudio, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 
 export default function AdminPage() {
@@ -53,7 +53,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (userProfile?.isAdmin) {
-      const qNews = query(collection(db, 'news'), orderBy('createdAt', 'desc'));
+      const qNews = query(collection(db, 'newsArticles'), orderBy('createdAt', 'desc'));
       const unsubNews = onSnapshot(qNews, (snap) => setNews(snap.docs.map(d => ({id: d.id, ...d.data()}))));
       
       const qSongs = query(collection(db, 'worshipSongs'), orderBy('createdAt', 'desc'));
@@ -70,9 +70,9 @@ export default function AdminPage() {
     setSubmitting(true);
     try {
       const imageUrl = await uploadToCloudinary(imageFile);
-      addDocumentNonBlocking(collection(db, 'news'), {
+      addDocumentNonBlocking(collection(db, 'newsArticles'), {
         title, excerpt, content, category, imageUrl,
-        date: new Date().toLocaleDateString('mn-MN'),
+        publishDate: new Date().toISOString().split('T')[0],
         createdAt: new Date().toISOString()
       });
       toast({ title: "Мэдээ нэмэгдлээ" });
@@ -91,12 +91,9 @@ export default function AdminPage() {
     
     setSubmitting(true);
     try {
-      // Audio-г Firebase Storage руу хуулах
       const audioRef = ref(storage, `songs/${Date.now()}_${audioFile.name}`);
       await uploadBytes(audioRef, audioFile);
       const audioUrl = await getDownloadURL(audioRef);
-      
-      // Зургийг Cloudinary руу хуулах
       const imageUrl = await uploadToCloudinary(songImageFile);
       
       addDocumentNonBlocking(collection(db, 'worshipSongs'), {
@@ -104,7 +101,7 @@ export default function AdminPage() {
         artist,
         audioUrl,
         imageUrl,
-        duration: "0:00", // Хөгжүүлэлтийн явцад тооцоолох боломжтой
+        duration: "0:00",
         userId: userProfile?.uid,
         createdAt: new Date().toISOString()
       });
@@ -126,7 +123,8 @@ export default function AdminPage() {
     }
   };
 
-  if (authLoading || !userProfile?.isAdmin) return null;
+  if (authLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin" /></div>;
+  if (!userProfile?.isAdmin) return null;
 
   return (
     <div className="min-h-screen bg-background pb-12">
@@ -175,7 +173,7 @@ export default function AdminPage() {
                   </div>
                 </div>
                 <Button type="submit" disabled={submitting} className="w-full uppercase font-black tracking-widest h-12">
-                  {submitting ? "Уншиж байна..." : "Нийтлэх"}
+                  {submitting ? <Loader2 className="animate-spin mr-2" /> : "Нийтлэх"}
                 </Button>
               </form>
             </div>
@@ -194,7 +192,6 @@ export default function AdminPage() {
                     <Input value={artist} onChange={e => setArtist(e.target.value)} required placeholder="Уран бүтээлч..." />
                   </div>
                 </div>
-                
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <Label>Дууны файл (Audio)</Label>
@@ -213,9 +210,8 @@ export default function AdminPage() {
                     </div>
                   </div>
                 </div>
-
                 <Button type="submit" disabled={submitting} className="w-full uppercase font-black tracking-widest h-12">
-                  {submitting ? "Дууг хуулж байна..." : "Дуу нэмэх"}
+                  {submitting ? <Loader2 className="animate-spin mr-2" /> : "Дуу нэмэх"}
                 </Button>
               </form>
             </div>
@@ -241,9 +237,9 @@ export default function AdminPage() {
                         </div>
                       </TableCell>
                       <TableCell className="font-bold">{item.title}</TableCell>
-                      <TableCell className="text-muted-foreground text-xs">{item.date}</TableCell>
+                      <TableCell className="text-muted-foreground text-xs">{item.publishDate}</TableCell>
                       <TableCell className="text-right space-x-2">
-                        <Button variant="ghost" size="icon" onClick={() => handleDelete('news', item.id)} className="h-8 w-8 text-destructive">
+                        <Button variant="ghost" size="icon" onClick={() => handleDelete('newsArticles', item.id)} className="h-8 w-8 text-destructive">
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </TableCell>
