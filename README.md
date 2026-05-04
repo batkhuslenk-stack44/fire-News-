@@ -25,6 +25,17 @@ git remote add origin https://<YOUR_TOKEN>@github.com/batkhuslenk-stack44/fire-N
 git push -u origin main
 ```
 
+## Алдаа засах (Divergent branches error)
+
+Хэрэв `git pull` хийх үед "Need to specify how to reconcile divergent branches" гэсэн алдаа гарвал дараах тушаалыг ажиллуулаарай:
+
+```bash
+git config pull.rebase false  # merge хийхээр тохируулах
+git pull origin main --no-rebase
+```
+
+Үүний дараа дахин `git push origin main` хийхэд асуудалгүй болно.
+
 ## Vercel Deployment
 
 GitHub-д кодоо оруулсны дараа Vercel-тэй холбохдоо:
